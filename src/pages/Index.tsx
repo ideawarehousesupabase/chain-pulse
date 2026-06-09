@@ -112,6 +112,34 @@ const riskColors: Record<string, string> = {
   Low: "hsl(var(--success))",
 };
 
+const now = new Date().toISOString();
+const DEMO_ITEMS: SupplyItem[] = [
+  { id: "demo-1", user_id: "demo", product_name: "Steel Fasteners", stock_quantity: 18, supplier_delay: 5, supplier_status: "Delayed", risk_level: "High", risk_type: "Stockout + Supplier Delay Risk", risk_probability: 89, confidence: 94, time_prediction: "24 hrs", suggested_action: "Activate alternate supplier and prioritize replenishment immediately.", analyzed_at: now, created_at: now, updated_at: now },
+  { id: "demo-2", user_id: "demo", product_name: "Copper Wiring", stock_quantity: 42, supplier_delay: 4, supplier_status: "Delayed", risk_level: "Medium", risk_type: "Supplier Delay Risk", risk_probability: 62, confidence: 87, time_prediction: "48 hrs", suggested_action: "Notify procurement and update delivery promise dates.", analyzed_at: now, created_at: now, updated_at: now },
+  { id: "demo-3", user_id: "demo", product_name: "Aluminum Sheets", stock_quantity: 120, supplier_delay: 1, supplier_status: "Normal", risk_level: "Low", risk_type: "Stable Flow", risk_probability: 18, confidence: 92, time_prediction: "Stable", suggested_action: "Continue monitoring demand signals.", analyzed_at: now, created_at: now, updated_at: now },
+  { id: "demo-4", user_id: "demo", product_name: "Plastic Resin", stock_quantity: 22, supplier_delay: 3, supplier_status: "Delayed", risk_level: "High", risk_type: "Stockout + Supplier Delay Risk", risk_probability: 84, confidence: 91, time_prediction: "24 hrs", suggested_action: "Activate alternate supplier and prioritize replenishment immediately.", analyzed_at: now, created_at: now, updated_at: now },
+  { id: "demo-5", user_id: "demo", product_name: "Rubber Gaskets", stock_quantity: 65, supplier_delay: 2, supplier_status: "Watch", risk_level: "Medium", risk_type: "Supplier Delay Risk", risk_probability: 47, confidence: 85, time_prediction: "48 hrs", suggested_action: "Notify procurement and update delivery promise dates.", analyzed_at: now, created_at: now, updated_at: now },
+  { id: "demo-6", user_id: "demo", product_name: "Glass Panels", stock_quantity: 200, supplier_delay: 0, supplier_status: "Normal", risk_level: "Low", risk_type: "Stable Flow", risk_probability: 14, confidence: 96, time_prediction: "Stable", suggested_action: "Continue monitoring demand signals.", analyzed_at: now, created_at: now, updated_at: now },
+  { id: "demo-7", user_id: "demo", product_name: "Carbon Fiber", stock_quantity: 8, supplier_delay: 6, supplier_status: "Delayed", risk_level: "High", risk_type: "Stockout + Supplier Delay Risk", risk_probability: 95, confidence: 97, time_prediction: "24 hrs", suggested_action: "Activate alternate supplier and prioritize replenishment immediately.", analyzed_at: now, created_at: now, updated_at: now },
+  { id: "demo-8", user_id: "demo", product_name: "LED Components", stock_quantity: 150, supplier_delay: 1, supplier_status: "Normal", risk_level: "Low", risk_type: "Stable Flow", risk_probability: 21, confidence: 89, time_prediction: "Stable", suggested_action: "Continue monitoring demand signals.", analyzed_at: now, created_at: now, updated_at: now },
+];
+const DEMO_LOGS: ActivityLog[] = [
+  { id: "dl-1", user_id: "demo", event_type: "analysis", message: "8 products uploaded and predictions generated.", created_at: now },
+  { id: "dl-2", user_id: "demo", event_type: "alert", message: "High risk alert: Carbon Fiber stock critically low.", created_at: now },
+  { id: "dl-3", user_id: "demo", event_type: "system", message: "Prediction model refreshed with latest signals.", created_at: now },
+  { id: "dl-4", user_id: "demo", event_type: "alert", message: "Supplier delay detected for Steel Fasteners.", created_at: now },
+  { id: "dl-5", user_id: "demo", event_type: "system", message: "Dashboard analytics regenerated.", created_at: now },
+];
+
+function DemoBanner() {
+  return (
+    <div className="flex items-center gap-3 rounded-2xl border border-primary/20 bg-primary/5 px-5 py-3 text-sm font-semibold text-primary backdrop-blur">
+      <Sparkles className="h-4 w-4 shrink-0" />
+      <span>You're viewing <strong>sample data</strong>. Go to <strong>Data Upload</strong> to add your own products and see real predictions.</span>
+    </div>
+  );
+}
+
 function predictRisk(input: ProductInput): DraftItem {
   const stockRisk = input.stock_quantity < 30;
   const delayRisk = input.supplier_delay > 2;
@@ -567,15 +595,19 @@ function DashboardShell({
 }
 
 function DashboardPage({ items, logs, loading }: { items: SupplyItem[]; logs: ActivityLog[]; loading: boolean }) {
-  const highRisk = items.filter((i) => i.risk_level === "High").length;
-  const lowStock = items.filter((i) => i.stock_quantity < 30).length;
-  const delayed = items.filter((i) => i.supplier_status === "Delayed").length;
-  const topRisk = [...items].sort((a, b) => b.risk_probability - a.risk_probability)[0];
+  const isDemo = !loading && items.length === 0;
+  const displayItems = isDemo ? DEMO_ITEMS : items;
+  const displayLogs = isDemo ? DEMO_LOGS : logs;
+  const highRisk = displayItems.filter((i) => i.risk_level === "High").length;
+  const lowStock = displayItems.filter((i) => i.stock_quantity < 30).length;
+  const delayed = displayItems.filter((i) => i.supplier_status === "Delayed").length;
+  const topRisk = [...displayItems].sort((a, b) => b.risk_probability - a.risk_probability)[0];
 
   return (
     <div className="space-y-6 animate-fade-up">
+      {isDemo && <DemoBanner />}
       <div className="grid gap-4 md:grid-cols-4">
-        <SummaryCard icon={Boxes} label="Total Products" value={items.length} trend="↑ 12%" />
+        <SummaryCard icon={Boxes} label="Total Products" value={displayItems.length} trend="↑ 12%" />
         <SummaryCard icon={AlertTriangle} label="Low Stock Items" value={lowStock} tone="warning" trend="↓ 4%" />
         <SummaryCard icon={Bell} label="Active Alerts" value={highRisk + delayed} tone="danger" trend="↑ 8%" />
         <SummaryCard icon={CheckCircle2} label="Supplier Status" value={delayed ? `${delayed} Delayed` : "Normal"} tone={delayed ? "warning" : "success"} trend={delayed ? "↓ 2%" : "↑ 6%"} />
@@ -588,7 +620,7 @@ function DashboardPage({ items, logs, loading }: { items: SupplyItem[]; logs: Ac
             {loading && <Loader2 className="h-5 w-5 animate-spin text-primary" />}
           </div>
           <div className="space-y-3">
-            {items.slice(0, 5).map((item) => (
+            {displayItems.slice(0, 5).map((item) => (
               <div key={item.id} className={`flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4 shadow-sm md:flex-row md:items-center md:justify-between ${item.risk_level === "High" ? "border-l-4 border-l-status-danger" : item.risk_level === "Medium" ? "border-l-4 border-l-status-warning" : "border-l-4 border-l-status-success"}`}>
                 <div className="flex gap-3">
                   <span className={`mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${item.risk_level === "High" ? "bg-status-danger/10 text-status-danger" : item.risk_level === "Medium" ? "bg-status-warning/10 text-status-warning" : "bg-status-success/10 text-status-success"}`}>{item.risk_level === "High" ? <ShieldAlert className="h-4 w-4" /> : <AlertTriangle className="h-4 w-4" />}</span>
@@ -625,8 +657,8 @@ function DashboardPage({ items, logs, loading }: { items: SupplyItem[]; logs: Ac
       <DigitalTwin />
 
       <div className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
-        <DataTable items={items} />
-        <ActivityFeed logs={logs} />
+        <DataTable items={displayItems} />
+        <ActivityFeed logs={displayLogs} />
       </div>
     </div>
   );
@@ -831,13 +863,16 @@ function UploadPage({ user, onAnalyzed }: { user: AuthUser | null; onAnalyzed: (
 }
 
 function AnalyticsPage({ items }: { items: SupplyItem[] }) {
+  const isDemo = items.length === 0;
+  const displayItems = isDemo ? DEMO_ITEMS : items;
   const [filter, setFilter] = useState("");
-  const filtered = items.filter((item) => item.product_name.toLowerCase().includes(filter.toLowerCase()));
+  const filtered = displayItems.filter((item) => item.product_name.toLowerCase().includes(filter.toLowerCase()));
   const distribution = ["High", "Medium", "Low"].map((level) => ({ name: level, value: filtered.filter((item) => item.risk_level === level).length }));
   const avgRisk = Math.round(filtered.reduce((sum, item) => sum + item.risk_probability, 0) / Math.max(1, filtered.length));
 
   return (
     <div className="space-y-6 animate-fade-up">
+      {isDemo && <DemoBanner />}
       <div className="soft-card rounded-2xl border border-border p-5">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div><h2 className="font-display text-2xl font-black">Visual Insights</h2><p className="text-sm text-muted-foreground">Filter by product and review live prediction patterns.</p></div>
